@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useSlotsStore } from '@/store/slotsStore';
+import { useFavorites } from '@/hooks/useFavorites';
 import { Header } from '@/components/common/Header';
 import { SlotCardSkeleton } from '@/components/common/Skeleton';
 import { EmptyState } from '@/components/common/EmptyState';
@@ -13,16 +14,62 @@ import styles from './SlotList.module.css';
 
 export const SlotListPage: React.FC = () => {
   const navigate = useNavigate();
-  const { slots, isLoading, error, filters, loadSlots, setFilters, clearFilters } = useSlotsStore();
+  const { slots, isLoading, error, filters, loadSlots, setFilters, clearFilters, setSearchQuery, clearSearchQuery } = useSlotsStore();
+  const { isFavorite, toggleFavorite } = useFavorites();
   const [showFilters, setShowFilters] = useState(false);
+  const [searchInput, setSearchInput] = useState(filters.searchQuery || '');
 
   useEffect(() => {
     loadSlots();
   }, [loadSlots]);
 
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      if (searchInput !== filters.searchQuery) {
+        setSearchQuery(searchInput);
+        loadSlots();
+      }
+    }, 300);
+    return () => clearTimeout(timer);
+  }, [searchInput, filters.searchQuery, setSearchQuery, loadSlots]);
+
   const handleSlotClick = (slot: SlotSummary) => {
     navigate(`/booking/${slot.id}`);
   };
+
+  const filteredSlots = slots.filter((slot) => {
+    // Фильтр по избранному
+    if (filters.showFavorites && !isFavorite(slot.id)) {
+      return false;
+    }
+
+    // Фильтр по поисковому запросу
+    if (filters.searchQuery) {
+      const query = filters.searchQuery.toLowerCase();
+
+      if (slot.instructor.name.toLowerCase().includes(query)) {
+        return true;
+      }
+
+      const slotDate = new Date(slot.start_at);
+      const day = String(slotDate.getDate()).padStart(2, '0');
+      const month = String(slotDate.getMonth() + 1).padStart(2, '0');
+      const year = slotDate.getFullYear();
+
+      const dateFormats = [
+        `${day}.${month}.${year}`,
+        `${day}.${month}`,
+      ];
+
+      if (dateFormats.some((format) => format.includes(query))) {
+        return true;
+      }
+
+      return false;
+    }
+
+    return true;
+  });
 
   const toggleRouteType = (type: 'novice' | 'experienced') => {
     const current = filters.routeType;
@@ -40,7 +87,16 @@ export const SlotListPage: React.FC = () => {
 
   const handleClearFilters = () => {
     clearFilters();
+    clearSearchQuery();
+    setSearchInput('');
     setShowFilters(false);
+    setFilters({ showFavorites: false });
+    loadSlots();
+  };
+
+  const handleClearSearch = () => {
+    setSearchInput('');
+    clearSearchQuery();
     loadSlots();
   };
 
@@ -54,6 +110,39 @@ export const SlotListPage: React.FC = () => {
           </button>
         }
       />
+
+      <div className={styles.searchContainer}>
+        <div className={styles.searchInputWrapper}>
+          <span className={styles.searchIcon}>🔍</span>
+          <input
+            type="text"
+            className={styles.searchInput}
+            placeholder="Поиск по инструктору или дате..."
+            value={searchInput}
+            onChange={(e) => setSearchInput(e.target.value)}
+          />
+          {searchInput && (
+            <button className={styles.clearButton} onClick={handleClearSearch}>
+              ✕
+            </button>
+          )}
+        </div>
+      </div>
+
+      <div className={styles.viewTabs}>
+        <button
+          className={`${styles.viewTab} ${!filters.showFavorites ? styles.viewTabActive : ''}`}
+          onClick={() => setFilters({ showFavorites: false })}
+        >
+          Все заезды
+        </button>
+        <button
+          className={`${styles.viewTab} ${filters.showFavorites ? styles.viewTabActive : ''}`}
+          onClick={() => setFilters({ showFavorites: true })}
+        >
+          ❤️ Избранное
+        </button>
+      </div>
 
       <div className={styles.content}>
         {isLoading && (
@@ -77,14 +166,33 @@ export const SlotListPage: React.FC = () => {
           />
         )}
 
-        {!isLoading && !error && slots.length > 0 && (
+        {!isLoading && !error && slots.length > 0 && filteredSlots.length === 0 && (
+          <EmptyState
+            title="Ничего не найдено"
+            description="Попробуйте изменить поисковый запрос"
+            actionLabel="Очистить поиск"
+            onAction={handleClearSearch}
+          />
+        )}
+
+        {!isLoading && !error && filteredSlots.length > 0 && (
           <div className={styles.slotList}>
-            {slots.map((slot) => (
+            {filteredSlots.map((slot) => (
               <button
                 key={slot.id}
                 className={styles.slotCard}
                 onClick={() => handleSlotClick(slot)}
               >
+                <button
+                  className={`${styles.favoriteButton} ${isFavorite(slot.id) ? styles.favoriteActive : ''}`}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    toggleFavorite(slot.id);
+                  }}
+                >
+                  {isFavorite(slot.id) ? '❤️' : '🤍'}
+                </button>
+
                 <div className={styles.slotHeader}>
                   <span className={styles.slotDate}>{formatDateTime(slot.start_at)}</span>
                   {slot.status === 'cancelled' && (

@@ -11,6 +11,8 @@ interface SlotFilters {
   onlyAvailable: boolean;
   dateFrom?: string;
   dateTo?: string;
+  searchQuery?: string;
+  showFavorites?: boolean;
 }
 
 interface SlotsState {
@@ -22,6 +24,8 @@ interface SlotsState {
   loadSlots: () => Promise<void>;
   setFilters: (filters: Partial<SlotFilters>) => void;
   clearFilters: () => void;
+  setSearchQuery: (query: string) => void;
+  clearSearchQuery: () => void;
   clearError: () => void;
 }
 
@@ -70,7 +74,19 @@ export const useSlotsStore = create<SlotsState>((set, get) => ({
   },
 
   clearFilters: () => {
-    set({ filters: { ...defaultFilters } });
+    set({ filters: { ...defaultFilters, showFavorites: false } });
+  },
+
+  setSearchQuery: (query: string) => {
+    set((state) => ({
+      filters: { ...state.filters, searchQuery: query || undefined },
+    }));
+  },
+
+  clearSearchQuery: () => {
+    set((state) => ({
+      filters: { ...state.filters, searchQuery: undefined },
+    }));
   },
 
   clearError: () => set({ error: null }),

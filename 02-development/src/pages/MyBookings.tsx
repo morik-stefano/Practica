@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useBookingsStore } from '@/store/bookingsStore';
+import { useNotifications } from '@/hooks/useNotifications';
 import { Header } from '@/components/common/Header';
 import { BookingCardSkeleton } from '@/components/common/Skeleton';
 import { EmptyState } from '@/components/common/EmptyState';
@@ -15,10 +16,7 @@ export const MyBookingsPage: React.FC = () => {
   const navigate = useNavigate();
   const { bookings, isLoading, error, loadBookings } = useBookingsStore();
   const [activeTab, setActiveTab] = useState<Tab>('upcoming');
-
-  useEffect(() => {
-    loadBookings();
-  }, [loadBookings]);
+  const { requestPermission, scheduleNotification, cancelNotification } = useNotifications();
 
   const upcomingBookings = bookings.filter(
     (b) => b.status === 'active',
@@ -26,6 +24,35 @@ export const MyBookingsPage: React.FC = () => {
   const historyBookings = bookings.filter(
     (b) => ['cancelled', 'late_cancel', 'club_cancelled'].includes(b.status),
   );
+
+  useEffect(() => {
+    loadBookings();
+  }, [loadBookings]);
+
+  useEffect(() => {
+    // Запрашиваем разрешение на уведомления при первом посещении
+    if ('Notification' in window && Notification.permission === 'default') {
+      requestPermission();
+    }
+  }, [requestPermission]);
+
+  useEffect(() => {
+    // Планируем уведомления для предстоящих броней
+    if ('Notification' in window && Notification.permission === 'granted') {
+      upcomingBookings.forEach((booking) => {
+        if (booking.slot) {
+          scheduleNotification(booking, 60);
+        }
+      });
+    }
+
+    // Отменяем уведомления для отменённых броней
+    bookings.forEach((booking) => {
+      if (booking.status !== 'active') {
+        cancelNotification(booking.id);
+      }
+    });
+  }, [upcomingBookings, bookings, scheduleNotification, cancelNotification]);
 
   const displayBookings =
     activeTab === 'upcoming' ? upcomingBookings : historyBookings;
