@@ -54,14 +54,10 @@ export const SlotListPage: React.FC = () => {
       const slotDate = new Date(slot.start_at);
       const day = String(slotDate.getDate()).padStart(2, '0');
       const month = String(slotDate.getMonth() + 1).padStart(2, '0');
-      const year = slotDate.getFullYear();
+      const year = String(slotDate.getFullYear());
 
-      const dateFormats = [
-        `${day}.${month}.${year}`,
-        `${day}.${month}`,
-      ];
-
-      if (dateFormats.some((format) => format.includes(query))) {
+      // Точное совпадение дня, месяца или года (или префикс года)
+      if (day === query || month === query || year === query || year.startsWith(query)) {
         return true;
       }
 
