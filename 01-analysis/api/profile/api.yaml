@@ -1,0 +1,129 @@
+openapi: 3.0.3
+info:
+  title: Картинг-клуб «Апекс» API — Profile
+  description: Профиль клиента и лояльность
+  version: 1.0.0
+
+servers:
+  - url: https://api.apex-karting.ru/v1
+
+tags:
+  - name: Profile
+    description: Профиль
+
+security:
+  - bearerAuth: []
+
+paths:
+  /profile:
+    get:
+      tags: [Profile]
+      summary: Получить профиль (с лояльностью)
+      operationId: getProfile
+      responses:
+        '200':
+          description: Данные профиля
+          content:
+            application/json:
+              schema:
+                $ref: './models.yaml#/components/schemas/ClientProfile'
+        '401':
+          $ref: '../common/models.yaml#/components/responses/Unauthorized'
+        default:
+          $ref: '../common/models.yaml#/components/responses/InternalError'
+
+    patch:
+      tags: [Profile]
+      summary: Обновить имя
+      operationId: updateProfile
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: './models.yaml#/components/schemas/UpdateProfileRequest'
+      responses:
+        '200':
+          description: Обновлённый профиль
+          content:
+            application/json:
+              schema:
+                $ref: './models.yaml#/components/schemas/Client'
+        '400':
+          $ref: '../common/models.yaml#/components/responses/BadRequest'
+        '401':
+          $ref: '../common/models.yaml#/components/responses/Unauthorized'
+        default:
+          $ref: '../common/models.yaml#/components/responses/InternalError'
+
+    delete:
+      tags: [Profile]
+      summary: Удалить аккаунт
+      operationId: deleteAccount
+      description: Удаляет аккаунт и все связанные данные. Активные брони отменяются.
+      responses:
+        '204':
+          description: Аккаунт удалён
+        '401':
+          $ref: '../common/models.yaml#/components/responses/Unauthorized'
+        default:
+          $ref: '../common/models.yaml#/components/responses/InternalError'
+
+  /profile/phone/request-code:
+    post:
+      tags: [Profile]
+      summary: Запросить код для смены телефона
+      operationId: requestPhoneChangeCode
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '../auth/models.yaml#/components/schemas/ChangePhoneRequestCodeRequest'
+      responses:
+        '200':
+          description: Код отправлен
+          content:
+            application/json:
+              schema:
+                $ref: '../auth/models.yaml#/components/schemas/RequestCodeResponse'
+        '400':
+          $ref: '../common/models.yaml#/components/responses/BadRequest'
+        '401':
+          $ref: '../common/models.yaml#/components/responses/Unauthorized'
+        '429':
+          $ref: '../common/models.yaml#/components/responses/TooManyRequests'
+        default:
+          $ref: '../common/models.yaml#/components/responses/InternalError'
+
+  /profile/phone/confirm:
+    post:
+      tags: [Profile]
+      summary: Подтвердить смену телефона
+      operationId: confirmPhoneChange
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '../auth/models.yaml#/components/schemas/ChangePhoneConfirmRequest'
+      responses:
+        '200':
+          description: Телефон обновлён
+          content:
+            application/json:
+              schema:
+                $ref: './models.yaml#/components/schemas/Client'
+        '400':
+          $ref: '../common/models.yaml#/components/responses/BadRequest'
+        '401':
+          $ref: '../common/models.yaml#/components/responses/Unauthorized'
+        '409':
+          $ref: '../common/models.yaml#/components/responses/Conflict'
+        default:
+          $ref: '../common/models.yaml#/components/responses/InternalError'
+
+components:
+  securitySchemes:
+    bearerAuth:
+      $ref: '../auth/models.yaml#/components/securitySchemes/bearerAuth'

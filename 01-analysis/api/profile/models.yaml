@@ -1,0 +1,55 @@
+# Модели профиля и лояльности
+components:
+  schemas:
+    Client:
+      type: object
+      required:
+        - id
+        - phone
+        - created_at
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+          description: Имя клиента (может отсутствовать у новых)
+          nullable: true
+        phone:
+          type: string
+          pattern: '^\+[1-9]\d{1,14}$'
+          example: '+79991234567'
+        created_at:
+          type: string
+          format: date-time
+
+    ClientProfile:
+      allOf:
+        - $ref: '#/components/schemas/Client'
+        - type: object
+          required:
+            - loyalty_status
+            - trips_count
+            - points
+          properties:
+            loyalty_status:
+              type: string
+              enum: [novice, regular]
+              description: novice – новичок трассы, regular – постоянный клиент
+            trips_count:
+              type: integer
+              description: Количество состоявшихся заездов
+            points:
+              type: integer
+              description: Количество бонусных баллов (3% от суммы заезда)
+
+    UpdateProfileRequest:
+      type: object
+      required:
+        - name
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 100
+          example: "Иван"

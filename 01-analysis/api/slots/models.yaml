@@ -1,0 +1,145 @@
+# Модели слотов и связанных сущностей (трасса, маршал)
+components:
+  schemas:
+    RouteType:
+      type: string
+      enum: [novice, experienced]
+      description: novice – новичковая (до 8 чел), experienced – опытная (до 14 чел)
+
+    Route:
+      type: object
+      required:
+        - id
+        - name
+        - type
+        - capacity_cap
+        - duration_min
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+          example: "Новичковая трасса"
+        description:
+          type: string
+          nullable: true
+        type:
+          $ref: '#/components/schemas/RouteType'
+        capacity_cap:
+          type: integer
+          description: Максимальное число картов (8 или 14)
+          example: 8
+        duration_min:
+          type: integer
+          description: Длительность заезда в минутах
+          example: 10
+
+    Instructor:
+      type: object
+      required:
+        - id
+        - name
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+          example: "Игорь К."
+
+    SlotStatus:
+      type: string
+      enum: [scheduled, cancelled]
+
+    Slot:
+      type: object
+      required:
+        - id
+        - start_at
+        - route
+        - instructor
+        - total_seats
+        - free_seats
+        - price
+        - meeting_point
+        - meeting_point_lat
+        - meeting_point_lng
+        - status
+      properties:
+        id:
+          type: string
+          format: uuid
+        start_at:
+          type: string
+          format: date-time
+          description: Время старта в UTC
+        route:
+          $ref: '#/components/schemas/Route'
+        instructor:
+          $ref: '#/components/schemas/Instructor'
+        total_seats:
+          type: integer
+          minimum: 1
+        free_seats:
+          type: integer
+          minimum: 0
+        price:
+          type: integer
+          description: Цена за одно место (рубли)
+          example: 1500
+        meeting_point:
+          type: string
+          example: "У администратора за 15 мин до старта"
+        meeting_point_lat:
+          type: number
+          format: float
+        meeting_point_lng:
+          type: number
+          format: float
+        status:
+          $ref: '#/components/schemas/SlotStatus'
+
+    SlotSummary:
+      type: object
+      required:
+        - id
+        - start_at
+        - route
+        - instructor
+        - total_seats
+        - free_seats
+        - price
+        - status
+      properties:
+        id:
+          type: string
+          format: uuid
+        start_at:
+          type: string
+          format: date-time
+        route:
+          $ref: '#/components/schemas/Route'
+        instructor:
+          $ref: '#/components/schemas/Instructor'
+        total_seats:
+          type: integer
+        free_seats:
+          type: integer
+        price:
+          type: integer
+        status:
+          $ref: '#/components/schemas/SlotStatus'
+
+    SlotListResponse:
+      type: object
+      required:
+        - items
+        - meta
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/SlotSummary'
+        meta:
+          $ref: '../common/models.yaml#/components/schemas/PaginationMeta'

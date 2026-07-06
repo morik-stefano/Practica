@@ -1,0 +1,155 @@
+openapi: 3.0.3
+info:
+  title: Картинг-клуб «Апекс» API — Auth
+  description: Аутентификация по телефону и OTP
+  version: 1.0.0
+
+servers:
+  - url: https://api.apex-karting.ru/v1
+
+tags:
+  - name: Auth
+    description: Аутентификация
+
+security: []
+
+paths:
+  /auth/request-code:
+    post:
+      tags: [Auth]
+      summary: Запросить SMS-код
+      operationId: requestAuthCode
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: './models.yaml#/components/schemas/RequestCodeRequest'
+      responses:
+        '200':
+          description: Код отправлен
+          content:
+            application/json:
+              schema:
+                $ref: './models.yaml#/components/schemas/RequestCodeResponse'
+        '400':
+          $ref: '../common/models.yaml#/components/responses/BadRequest'
+        '429':
+          $ref: '../common/models.yaml#/components/responses/TooManyRequests'
+        default:
+          $ref: '../common/models.yaml#/components/responses/InternalError'
+
+  /auth/verify-code:
+    post:
+      tags: [Auth]
+      summary: Подтвердить код и войти
+      operationId: verifyAuthCode
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: './models.yaml#/components/schemas/VerifyCodeRequest'
+      responses:
+        '200':
+          description: Успешный вход
+          content:
+            application/json:
+              schema:
+                $ref: './models.yaml#/components/schemas/VerifyCodeResponse'
+        '400':
+          $ref: '../common/models.yaml#/components/responses/BadRequest'
+        '429':
+          $ref: '../common/models.yaml#/components/responses/TooManyRequests'
+        default:
+          $ref: '../common/models.yaml#/components/responses/InternalError'
+
+  /auth/refresh:
+    post:
+      tags: [Auth]
+      summary: Обновить токен сессии
+      operationId: refreshToken
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: './models.yaml#/components/schemas/RefreshTokenRequest'
+      responses:
+        '200':
+          description: Новая пара токенов
+          content:
+            application/json:
+              schema:
+                $ref: './models.yaml#/components/schemas/TokenPair'
+        '400':
+          $ref: '../common/models.yaml#/components/responses/BadRequest'
+        '401':
+          $ref: '../common/models.yaml#/components/responses/Unauthorized'
+        default:
+          $ref: '../common/models.yaml#/components/responses/InternalError'
+
+  /auth/logout:
+    post:
+      tags: [Auth]
+      summary: Выйти из аккаунта
+      operationId: logout
+      security:
+        - bearerAuth: []
+      responses:
+        '204':
+          description: Сессия завершена
+        '401':
+          $ref: '../common/models.yaml#/components/responses/Unauthorized'
+        default:
+          $ref: '../common/models.yaml#/components/responses/InternalError'
+
+  /auth/push-tokens:
+    post:
+      tags: [Auth]
+      summary: Зарегистрировать push-токен
+      operationId: registerPushToken
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: './models.yaml#/components/schemas/PushTokenRequest'
+      responses:
+        '204':
+          description: Токен зарегистрирован
+        '400':
+          $ref: '../common/models.yaml#/components/responses/BadRequest'
+        '401':
+          $ref: '../common/models.yaml#/components/responses/Unauthorized'
+        default:
+          $ref: '../common/models.yaml#/components/responses/InternalError'
+
+    delete:
+      tags: [Auth]
+      summary: Удалить push-токен
+      operationId: deletePushToken
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: './models.yaml#/components/schemas/PushTokenDeleteRequest'
+      responses:
+        '204':
+          description: Токен удалён
+        '401':
+          $ref: '../common/models.yaml#/components/responses/Unauthorized'
+        '404':
+          $ref: '../common/models.yaml#/components/responses/NotFound'
+        default:
+          $ref: '../common/models.yaml#/components/responses/InternalError'
+
+components:
+  securitySchemes:
+    bearerAuth:
+      $ref: './models.yaml#/components/securitySchemes/bearerAuth'

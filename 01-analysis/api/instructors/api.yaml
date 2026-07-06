@@ -1,0 +1,42 @@
+openapi: 3.0.3
+info:
+  title: Картинг-клуб «Апекс» API — Instructors
+  description: Справочник маршалов (read-only)
+  version: 1.0.0
+
+servers:
+  - url: https://api.apex-karting.ru/v1
+
+tags:
+  - name: Instructors
+    description: Маршалы
+
+security:
+  - bearerAuth: []
+
+paths:
+  /instructors:
+    get:
+      tags: [Instructors]
+      summary: Список маршалов
+      operationId: listInstructors
+      description: Возвращает список всех маршалов (используется для отображения в слотах, фильтр не применяется).
+      parameters:
+        - $ref: '../common/models.yaml#/components/parameters/LimitParam'
+        - $ref: '../common/models.yaml#/components/parameters/OffsetParam'
+      responses:
+        '200':
+          description: Список маршалов
+          content:
+            application/json:
+              schema:
+                $ref: './models.yaml#/components/schemas/InstructorListResponse'
+        '401':
+          $ref: '../common/models.yaml#/components/responses/Unauthorized'
+        default:
+          $ref: '../common/models.yaml#/components/responses/InternalError'
+
+components:
+  securitySchemes:
+    bearerAuth:
+      $ref: '../auth/models.yaml#/components/securitySchemes/bearerAuth'

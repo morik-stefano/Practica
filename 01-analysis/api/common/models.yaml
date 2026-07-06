@@ -1,0 +1,251 @@
+# Общие схемы, параметры и ответы для всех доменов
+components:
+  schemas:
+    Error:
+      type: object
+      required:
+        - code
+        - message
+      properties:
+        code:
+          type: string
+          description: Машинный код ошибки
+          enum:
+            - slot_full
+            - double_booking
+            - slot_cancelled
+            - slot_started
+            - already_cancelled
+            - invalid_code
+            - idempotency_key_conflict
+            - bad_request
+            - unauthorized
+            - forbidden
+            - not_found
+            - too_many_requests
+            - internal_error
+          example: slot_full
+        message:
+          type: string
+          description: Человекочитаемое сообщение
+          example: Свободных мест больше нет.
+        details:
+          type: object
+          description: Дополнительные машиночитаемые детали
+          properties:
+            available_seats:
+              type: integer
+              description: Актуальное число свободных мест
+              example: 2
+
+    PaginationMeta:
+      type: object
+      required:
+        - limit
+        - offset
+        - total
+      properties:
+        limit:
+          type: integer
+          description: Размер страницы
+          example: 20
+        offset:
+          type: integer
+          description: Смещение
+          example: 0
+        total:
+          type: integer
+          description: Общее количество записей
+          example: 42
+
+  parameters:
+    LimitParam:
+      in: query
+      name: limit
+      required: false
+      schema:
+        type: integer
+        minimum: 1
+        maximum: 100
+        default: 20
+      description: Максимальное число элементов
+
+    OffsetParam:
+      in: query
+      name: offset
+      required: false
+      schema:
+        type: integer
+        minimum: 0
+        default: 0
+      description: Смещение от начала выборки
+
+    SlotIdParam:
+      in: path
+      name: slotId
+      required: true
+      schema:
+        type: string
+        format: uuid
+      description: Идентификатор слота
+
+    BookingIdParam:
+      in: path
+      name: bookingId
+      required: true
+      schema:
+        type: string
+        format: uuid
+      description: Идентификатор брони
+
+    BookingStatusParam:
+      in: query
+      name: status
+      required: false
+      style: form
+      explode: true
+      schema:
+        type: array
+        items:
+          type: string
+          enum:
+            - active
+            - cancelled
+            - late_cancel
+            - club_cancelled
+      description: Фильтр по статусам (множественный, OR)
+
+    DateFromParam:
+      in: query
+      name: date_from
+      required: false
+      schema:
+        type: string
+        format: date-time
+      description: Начало периода (включительно). По умолчанию – текущий момент.
+
+    DateToParam:
+      in: query
+      name: date_to
+      required: false
+      schema:
+        type: string
+        format: date-time
+      description: Конец периода (включительно). По умолчанию – date_from + 7 дней.
+
+    RouteTypeParam:
+      in: query
+      name: route_type
+      required: false
+      style: form
+      explode: true
+      schema:
+        type: array
+        items:
+          type: string
+          enum:
+            - novice
+            - experienced
+      description: Тип трассы (множественный выбор, OR)
+
+    OnlyAvailableParam:
+      in: query
+      name: only_available
+      required: false
+      schema:
+        type: boolean
+        default: false
+      description: Показывать только слоты со свободными местами
+
+  responses:
+    BadRequest:
+      description: Неверные параметры запроса
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            code: bad_request
+            message: Неверные параметры запроса.
+
+    Unauthorized:
+      description: Отсутствует или недействителен токен
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            code: unauthorized
+            message: Требуется авторизация.
+
+    Forbidden:
+      description: Доступ запрещён (чужие данные)
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            code: forbidden
+            message: Доступ запрещён.
+
+    NotFound:
+      description: Ресурс не найден
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            code: not_found
+            message: Ресурс не найден.
+
+    Conflict:
+      description: Конфликт (нет мест, двойная бронь и т.п.)
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            code: slot_full
+            message: Свободных мест больше нет.
+            details:
+              available_seats: 0
+
+    Gone:
+      description: Слот отменён
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            code: slot_cancelled
+            message: Слот отменён.
+
+    UnprocessableEntity:
+      description: Операция невозможна (слот стартовал и т.п.)
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            code: slot_started
+            message: Слот уже стартовал.
+
+    TooManyRequests:
+      description: Слишком много запросов
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            code: too_many_requests
+            message: Слишком много запросов. Повторите позже.
+
+    InternalError:
+      description: Внутренняя ошибка сервера
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            code: internal_error
+            message: Что‑то пошло не так.

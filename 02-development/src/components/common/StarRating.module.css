@@ -1,0 +1,29 @@
+.starRating {
+  display: flex;
+  gap: var(--spacing-sm);
+  justify-content: center;
+  align-items: center;
+}
+
+.star {
+  background: none;
+  border: none;
+  font-size: 32px;
+  color: var(--color-border);
+  cursor: pointer;
+  padding: var(--spacing-xs);
+  min-width: var(--touch-min);
+  min-height: var(--touch-min);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.2s;
+}
+
+.star:hover {
+  transform: scale(1.1);
+}
+
+.starActive {
+  color: #fbbf24;
+}

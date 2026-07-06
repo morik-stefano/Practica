@@ -1,0 +1,133 @@
+# Модели бронирований
+components:
+  schemas:
+    BookingStatus:
+      type: string
+      enum: [active, cancelled, late_cancel, club_cancelled]
+      description: |
+        active – активная бронь;
+        cancelled – отменена клиентом (ранняя, ≥5ч до старта);
+        late_cancel – поздняя отмена (<5ч, места не освобождаются);
+        club_cancelled – отменена центром (слот отменён).
+
+    CreateBookingRequest:
+      type: object
+      required:
+        - slot_id
+        - seats_count
+      properties:
+        slot_id:
+          type: string
+          format: uuid
+        seats_count:
+          type: integer
+          minimum: 1
+          maximum: 3
+          description: Число записываемых человек (включая клиента)
+
+    Booking:
+      type: object
+      required:
+        - id
+        - slot_id
+        - client_id
+        - seats_count
+        - status
+        - price_total
+        - created_at
+      properties:
+        id:
+          type: string
+          format: uuid
+        slot_id:
+          type: string
+          format: uuid
+        client_id:
+          type: string
+          format: uuid
+        seats_count:
+          type: integer
+        status:
+          $ref: '#/components/schemas/BookingStatus'
+        price_total:
+          type: integer
+          description: Итоговая цена (рубли), read-only
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+        cancelled_at:
+          type: string
+          format: date-time
+          nullable: true
+        cancellation_reason:
+          type: string
+          nullable: true
+          description: Причина отмены (заполняется для club_cancelled)
+        slot:
+          $ref: '../slots/models.yaml#/components/schemas/Slot'
+
+    CreateBookingResponse:
+      allOf:
+        - $ref: '#/components/schemas/Booking'
+        - type: object
+          required:
+            - is_first_booking
+          properties:
+            is_first_booking:
+              type: boolean
+              description: true, если это первая бронь клиента
+            reminder_hours:
+              type: array
+              items:
+                type: integer
+              description: За сколько часов до старта будут отправлены напоминания (push)
+              example: [24, 2]
+
+    BookingSummary:
+      type: object
+      required:
+        - id
+        - slot_id
+        - seats_count
+        - status
+        - price_total
+        - created_at
+      properties:
+        id:
+          type: string
+          format: uuid
+        slot_id:
+          type: string
+          format: uuid
+        seats_count:
+          type: integer
+        status:
+          $ref: '#/components/schemas/BookingStatus'
+        price_total:
+          type: integer
+        created_at:
+          type: string
+          format: date-time
+        cancelled_at:
+          type: string
+          format: date-time
+          nullable: true
+        cancellation_reason:
+          type: string
+          nullable: true
+        slot:
+          $ref: '../slots/models.yaml#/components/schemas/SlotSummary'
+
+    BookingListResponse:
+      type: object
+      required:
+        - items
+        - meta
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/BookingSummary'
+        meta:
+          $ref: '../common/models.yaml#/components/schemas/PaginationMeta'

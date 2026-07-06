@@ -1,0 +1,28 @@
+# Модели для справочника инструкторов (маршалов)
+components:
+  schemas:
+    Instructor:
+      type: object
+      required:
+        - id
+        - name
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+          example: "Игорь К."
+
+    InstructorListResponse:
+      type: object
+      required:
+        - items
+        - meta
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/Instructor'
+        meta:
+          $ref: '../common/models.yaml#/components/schemas/PaginationMeta'
